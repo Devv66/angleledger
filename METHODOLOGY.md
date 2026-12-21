@@ -45,9 +45,14 @@ conclusions and says so. This is deliberate: a scouting tool that guesses
 from three rounds is worse than no tool.
 
 Imported rows are validated field by field. Rows with an unknown side,
-weapon, out-of-range coordinates or negative economy are rejected and
-counted in the interface. Nothing is silently repaired, because a repaired
-row would quietly change the statistics.
+weapon, out-of-range coordinates, negative economy or a missing match id
+are rejected and counted in the interface. Rows describing the same
+team-round must also agree on map, side, team economy and round result;
+when they disagree the whole team-round is rejected, because there is no
+way to know which row is right. Nothing is silently repaired, because a
+repaired row would quietly change the statistics. Imported names are
+rendered as text, never as markup, so a hostile CSV cannot inject HTML
+into the page.
 
 ## Data honesty
 
@@ -66,7 +71,7 @@ position plot is an original schematic zone grid.
 Vanilla JavaScript ES modules, no dependencies and no build step, so the
 tool runs on modest hardware and deploys as static files. All analytics
 live in `core.js` as pure functions shared by the page and the Node test
-suite (19 tests). The interface is plain and table-first, matching how
+suite (27 tests). The interface is plain and table-first, matching how
 coaching staff already read scouting sheets.
 
 The repository includes a JetBrains IDE project configuration in `.idea/`

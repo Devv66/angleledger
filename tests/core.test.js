@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  consistentEvents,
   counterNotes,
   distinctValues,
   filterEvents,
@@ -227,4 +229,129 @@ test("sample data shows the two designed team tendencies", () => {
   const nForce = northline.economy.find((b) => b.id === "force").buyRate;
   const vForce = vantage.economy.find((b) => b.id === "force").buyRate;
   assert.ok(nForce > vForce, "Northline should force the Operator more often");
+});
+
+// Regression tests for the 21 December 2026 audit findings.
+
+test("handoff pairs are grouped by match and team, not interleaved", () => {
+  // All-teams view: the two teams' rounds interleave by round number.
+  // Northline: kestrel -> marlow -> marlow (2 pairs, 1 handoff).
+  // Vantage Five: oriel -> oriel -> pavel (2 pairs, 1 handoff).
+  const vantage = { team: "Vantage Five", side: "attack", roundWon: false };
+  const events = [
+    event({ round: 1, player: "kestrel" }),
+    event({ round: 1, player: "oriel", ...vantage }),
+    event({ round: 2, player: "marlow" }),
+    event({ round: 2, player: "oriel", ...vantage }),
+    event({ round: 3, player: "marlow" }),
+    event({ round: 3, player: "pavel", ...vantage }),
+  ];
+  const s = summarize(events);
+  assert.equal(s.comparablePairs, 4);
+  assert.equal(s.handoffs, 2);
+  assert.equal(s.handoffRate, 0.5);
+});
+
+test("handoff pairs never cross match boundaries", () => {
+  const events = [
+    event({ matchId: "m1", round: 24, player: "kestrel" }),
+    event({ matchId: "m2", round: 1, player: "marlow" }),
+    event({ matchId: "m2", round: 2, player: "marlow" }),
+  ];
+  const s = summarize(events);
+  assert.equal(s.comparablePairs, 1);
+  assert.equal(s.handoffs, 0);
+});
+
+test("normalizeEvent rejects a missing or empty matchId", () => {
+  const missing = event();
+  delete missing.matchId;
+  assert.equal(normalizeEvent(missing), null);
+  assert.equal(normalizeEvent(event({ matchId: "" })), null);
+  assert.equal(normalizeEvent(event({ matchId: "   " })), null);
+  assert.equal(normalizeEvent(event({ matchId: null })), null);
+  assert.equal(normalizeEvent(event({ matchId: " m9 " })).matchId, "m9");
+});
+
+test("imports without matchId are rejected and counted", () => {
+  const csv = [
+    "map,side,round,team,player,agent,weapon,zone,x,y,teamEconomy,firstBlood,died,roundWon,peekSecond",
+    "Harborline,defense,5,Northline,kestrel,Duelist,Operator,A main,20,20,30000,win,false,true,8",
+  ].join("\n");
+  const fromCsv = parseCsv(csv);
+  assert.equal(fromCsv.events.length, 0);
+  assert.equal(fromCsv.rejected, 1);
+
+  const row = event();
+  delete row.matchId;
+  const fromJson = parseJsonEvents(JSON.stringify([row, event({ round: 6 })]));
+  assert.equal(fromJson.events.length, 1);
+  assert.equal(fromJson.rejected, 1);
+});
+
+test("inconsistent team-round rows are rejected as a whole group", () => {
+  const rows = [
+    // Round 5: rows disagree on economy, side and roundWon.
+    event({ round: 5, player: "kestrel" }),
+    event({ round: 5, player: "marlow", weapon: "Rifle", teamEconomy: 5000, side: "attack", roundWon: false }),
+    // Round 6: consistent, must survive.
+    event({ round: 6, player: "kestrel" }),
+    event({ round: 6, player: "marlow", weapon: "Rifle" }),
+  ];
+  const checked = consistentEvents(rows);
+  assert.equal(checked.events.length, 2);
+  assert.equal(checked.rejected, 2);
+  assert.equal(checked.rejectedTeamRounds, 1);
+
+  const imported = parseJsonEvents(JSON.stringify(rows));
+  assert.equal(imported.events.length, 2);
+  assert.equal(imported.rejected, 2);
+});
+
+test("each shared team-round field is validated on its own", () => {
+  for (const conflict of [
+    { map: "Foundry" },
+    { side: "attack" },
+    { teamEconomy: 12345 },
+    { roundWon: false },
+  ]) {
+    const rows = [
+      event({ round: 5, player: "kestrel" }),
+      event({ round: 5, player: "marlow", weapon: "Rifle", ...conflict }),
+    ];
+    assert.equal(consistentEvents(rows).events.length, 0, JSON.stringify(conflict));
+  }
+});
+
+test("summarize excludes inconsistent team-rounds from every figure", () => {
+  const events = [
+    event({ round: 5, player: "kestrel" }),
+    event({ round: 5, player: "marlow", weapon: "Rifle", teamEconomy: 5000 }),
+    event({ round: 6, player: "kestrel" }),
+  ];
+  const s = summarize(events);
+  assert.equal(s.teamRoundCount, 1);
+  assert.equal(s.eventCount, 1);
+  assert.equal(s.opEventCount, 1);
+  assert.equal(teamRounds(events).length, 1);
+});
+
+test("app rendering never parses imported values as HTML", () => {
+  // Imported player/team/zone names are untrusted. The render path must
+  // build DOM nodes and assign text, so a name like the one below stays
+  // inert text instead of becoming markup.
+  const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.ok(!source.includes("innerHTML"), "app.js must not use innerHTML");
+  assert.ok(!source.includes("outerHTML"), "app.js must not use outerHTML");
+  assert.ok(!source.includes("insertAdjacentHTML"), "app.js must not use insertAdjacentHTML");
+  assert.ok(source.includes("textContent"), "app.js should render via textContent");
+  assert.ok(source.includes("createElementNS"), "SVG should be built with DOM nodes");
+
+  const hostile = '<img src=x onerror="alert(1)">';
+  const imported = parseJsonEvents(JSON.stringify([event({ player: hostile })]));
+  assert.equal(imported.events[0].player, hostile);
+  const notes = counterNotes(summarize(
+    Array.from({ length: 20 }, (_, i) => event({ round: i + 1, player: hostile }))
+  ));
+  assert.ok(notes.some((n) => n.text.includes(hostile)), "name is data, rendered as text");
 });

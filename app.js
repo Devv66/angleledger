@@ -20,7 +20,7 @@ const pct = (v) => (v === null || v === undefined ? "n/a" : `${Math.round(v * 10
 
 function fillSelect(select, values, allLabel) {
   const current = select.value;
-  select.innerHTML = "";
+  select.replaceChildren();
   const all = document.createElement("option");
   all.value = "";
   all.textContent = allLabel;
@@ -40,7 +40,7 @@ function refreshFilterOptions() {
 }
 
 function tableRows(tbody, rows) {
-  tbody.innerHTML = "";
+  tbody.replaceChildren();
   for (const cells of rows) {
     const tr = document.createElement("tr");
     for (const cell of cells) {
@@ -59,30 +59,49 @@ function tableRows(tbody, rows) {
   }
 }
 
+// Imported files are untrusted: player, team and zone names from a CSV or
+// JSON import must never be parsed as markup. Everything below is built
+// with DOM nodes and textContent, never as HTML strings.
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgElement(name, attributes, text) {
+  const node = document.createElementNS(SVG_NS, name);
+  for (const [key, value] of Object.entries(attributes)) {
+    node.setAttribute(key, String(value));
+  }
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
 function renderMap(events) {
   const svg = el("position-map");
   const opEvents = events.filter((e) => e.weapon === "Operator");
   const parts = [];
   // Schematic zone bands: forward at top, deep at bottom. Original grid,
   // not a game map.
-  parts.push('<rect x="0" y="0" width="100" height="34" fill="#eef2f6"></rect>');
-  parts.push('<rect x="0" y="34" width="100" height="33" fill="#f7f8f9"></rect>');
-  parts.push('<rect x="0" y="67" width="100" height="33" fill="#eef2f6"></rect>');
-  parts.push('<line x1="33" y1="0" x2="33" y2="100" stroke="#d8dcdf"></line>');
-  parts.push('<line x1="67" y1="0" x2="67" y2="100" stroke="#d8dcdf"></line>');
-  parts.push('<text x="2" y="6" font-size="4" fill="#5a5a5a">Forward</text>');
-  parts.push('<text x="2" y="40" font-size="4" fill="#5a5a5a">Mid</text>');
-  parts.push('<text x="2" y="73" font-size="4" fill="#5a5a5a">Deep</text>');
-  parts.push('<text x="12" y="97" font-size="4" fill="#5a5a5a">A side</text>');
-  parts.push('<text x="45" y="97" font-size="4" fill="#5a5a5a">Mid</text>');
-  parts.push('<text x="78" y="97" font-size="4" fill="#5a5a5a">B side</text>');
+  parts.push(svgElement("rect", { x: 0, y: 0, width: 100, height: 34, fill: "#eef2f6" }));
+  parts.push(svgElement("rect", { x: 0, y: 34, width: 100, height: 33, fill: "#f7f8f9" }));
+  parts.push(svgElement("rect", { x: 0, y: 67, width: 100, height: 33, fill: "#eef2f6" }));
+  parts.push(svgElement("line", { x1: 33, y1: 0, x2: 33, y2: 100, stroke: "#d8dcdf" }));
+  parts.push(svgElement("line", { x1: 67, y1: 0, x2: 67, y2: 100, stroke: "#d8dcdf" }));
+  const labels = [
+    [2, 6, "Forward"], [2, 40, "Mid"], [2, 73, "Deep"],
+    [12, 97, "A side"], [45, 97, "Mid"], [78, 97, "B side"],
+  ];
+  for (const [x, y, text] of labels) {
+    parts.push(svgElement("text", { x, y, "font-size": 4, fill: "#5a5a5a" }, text));
+  }
   for (const e of opEvents) {
     const fill = e.firstBlood === "win" ? "#1f4e79" : e.died ? "#8a8f94" : "#5b84a8";
-    parts.push(
-      `<circle cx="${e.x}" cy="${e.y}" r="1.4" fill="${fill}" fill-opacity="0.75"><title>${e.player}, ${e.zone}, round ${e.round}</title></circle>`
+    const circle = svgElement("circle", {
+      cx: e.x, cy: e.y, r: 1.4, fill, "fill-opacity": 0.75,
+    });
+    circle.appendChild(
+      svgElement("title", {}, `${e.player}, ${e.zone}, round ${e.round}`)
     );
+    parts.push(circle);
   }
-  svg.innerHTML = parts.join("");
+  svg.replaceChildren(...parts);
 }
 
 function render() {
@@ -112,16 +131,28 @@ function render() {
         : "Most frequent setup",
     ],
   ];
-  el("summary-grid").innerHTML = items
-    .map(
-      ([value, label]) =>
-        `<div class="summary-item"><div class="value">${value}</div><div class="label">${label}</div></div>`
-    )
-    .join("");
+  el("summary-grid").replaceChildren(
+    ...items.map(([value, label]) => {
+      const item = document.createElement("div");
+      item.className = "summary-item";
+      const valueNode = document.createElement("div");
+      valueNode.className = "value";
+      valueNode.textContent = value;
+      const labelNode = document.createElement("div");
+      labelNode.className = "label";
+      labelNode.textContent = label;
+      item.append(valueNode, labelNode);
+      return item;
+    })
+  );
 
-  el("notes-list").innerHTML = notes
-    .map((n) => `<li>${n.text}</li>`)
-    .join("");
+  el("notes-list").replaceChildren(
+    ...notes.map((n) => {
+      const li = document.createElement("li");
+      li.textContent = n.text;
+      return li;
+    })
+  );
 
   tableRows(
     document.querySelector("#holders-table tbody"),

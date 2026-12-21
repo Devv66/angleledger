@@ -75,10 +75,15 @@ export function normalizeEvent(raw) {
   if (y === null || y < 0 || y > 100) return null;
   if (teamEconomy === null || teamEconomy < 0) return null;
   if (!raw.team || !raw.player || !raw.map) return null;
+  // matchId is required. Inventing a default would merge separate matches
+  // that happen to share round numbers, so a missing id rejects the row.
+  if (raw.matchId === null || raw.matchId === undefined) return null;
+  const matchId = String(raw.matchId).trim();
+  if (matchId === "") return null;
 
   const peekSecond = toNumber(raw.peekSecond);
   return {
-    matchId: String(raw.matchId || "match-1"),
+    matchId,
     map: String(raw.map),
     side,
     round,
@@ -97,6 +102,39 @@ export function normalizeEvent(raw) {
   };
 }
 
+// Rows that describe the same team-round (same match, round and team) must
+// agree on the shared facts: map, side, team economy and whether the round
+// was won. When they disagree there is no way to know which row is right,
+// so the whole team-round is rejected rather than silently keeping the
+// first row's values.
+export function consistentEvents(events) {
+  const groups = new Map();
+  for (const e of events) {
+    const key = [e.matchId, e.round, e.team].join("|");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(e);
+  }
+  const kept = [];
+  let rejected = 0;
+  let rejectedTeamRounds = 0;
+  for (const group of groups.values()) {
+    const first = group[0];
+    const consistent = group.every(
+      (e) =>
+        e.map === first.map &&
+        e.side === first.side &&
+        e.teamEconomy === first.teamEconomy &&
+        e.roundWon === first.roundWon
+    );
+    if (consistent) kept.push(...group);
+    else {
+      rejected += group.length;
+      rejectedTeamRounds += 1;
+    }
+  }
+  return { events: kept, rejected, rejectedTeamRounds };
+}
+
 export function parseCsv(text) {
   const lines = String(text).split(/\r?\n/).filter((l) => l.trim() !== "");
   if (lines.length < 2) return { events: [], rejected: 0 };
@@ -111,7 +149,8 @@ export function parseCsv(text) {
     if (event) events.push(event);
     else rejected += 1;
   }
-  return { events, rejected };
+  const checked = consistentEvents(events);
+  return { events: checked.events, rejected: rejected + checked.rejected };
 }
 
 function splitCsvLine(line) {
@@ -152,7 +191,8 @@ export function parseJsonEvents(text) {
     if (event) events.push(event);
     else rejected += 1;
   }
-  return { events, rejected };
+  const checked = consistentEvents(events);
+  return { events: checked.events, rejected: rejected + checked.rejected };
 }
 
 export function filterEvents(events, filters = {}) {
@@ -178,7 +218,7 @@ function rate(numerator, denominator) {
 // once.
 export function teamRounds(events) {
   const byKey = new Map();
-  for (const e of events) {
+  for (const e of consistentEvents(events).events) {
     const key = [e.matchId, e.map, e.round, e.team].join("|");
     if (!byKey.has(key)) {
       byKey.set(key, {
@@ -197,7 +237,10 @@ export function teamRounds(events) {
   return [...byKey.values()];
 }
 
-export function summarize(events) {
+export function summarize(inputEvents) {
+  // Inconsistent team-rounds are excluded from every figure below, not
+  // just the team-round table, so no statistic silently uses disputed data.
+  const events = consistentEvents(inputEvents).events;
   const rounds = teamRounds(events);
   const opEvents = events.filter((e) => e.weapon === "Operator");
   const roundsWithOp = rounds.filter((r) => r.operatorHolders.length > 0);
@@ -304,18 +347,27 @@ export function summarize(events) {
   });
 
   // How often the Operator changes hands between consecutive rounds.
-  const sortedRounds = [...rounds].sort(
-    (a, b) => a.matchId.localeCompare(b.matchId) || a.round - b.round
-  );
+  // Rounds are grouped by match and team first: in an all-teams view the
+  // two teams' rounds interleave (round 1 Northline, round 1 Vantage,
+  // round 2 Northline...), so sorting everything together would compare
+  // rounds that are not consecutive for either team.
+  const roundsByMatchTeam = new Map();
+  for (const r of rounds) {
+    const key = [r.matchId, r.team].join("|");
+    if (!roundsByMatchTeam.has(key)) roundsByMatchTeam.set(key, []);
+    roundsByMatchTeam.get(key).push(r);
+  }
   let handoffs = 0;
   let comparablePairs = 0;
-  for (let i = 1; i < sortedRounds.length; i += 1) {
-    const prev = sortedRounds[i - 1];
-    const curr = sortedRounds[i];
-    if (prev.matchId !== curr.matchId || prev.team !== curr.team) continue;
-    if (prev.operatorHolders.length === 0 || curr.operatorHolders.length === 0) continue;
-    comparablePairs += 1;
-    if (prev.operatorHolders[0] !== curr.operatorHolders[0]) handoffs += 1;
+  for (const teamRoundList of roundsByMatchTeam.values()) {
+    const sortedRounds = [...teamRoundList].sort((a, b) => a.round - b.round);
+    for (let i = 1; i < sortedRounds.length; i += 1) {
+      const prev = sortedRounds[i - 1];
+      const curr = sortedRounds[i];
+      if (prev.operatorHolders.length === 0 || curr.operatorHolders.length === 0) continue;
+      comparablePairs += 1;
+      if (prev.operatorHolders[0] !== curr.operatorHolders[0]) handoffs += 1;
+    }
   }
 
   return {

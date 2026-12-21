@@ -56,7 +56,9 @@ Import format: one row per player per round.
 | roundWon | true or false |
 | peekSecond | Seconds into the round of first contact, may be empty |
 
-Invalid rows are rejected and counted, never silently repaired.
+Invalid rows are rejected and counted, never silently repaired. That
+includes rows without a `matchId`, and whole team-rounds whose rows
+disagree on map, side, team economy or round result.
 
 ## Run it
 
@@ -76,9 +78,10 @@ http(s), so opening the file directly will not work in most browsers.
 npm test
 ```
 
-19 tests cover parsing, validation, team-round accounting, economy bands,
-holder and zone statistics, timing buckets, handoffs, note thresholds and
-the bundled sample data.
+27 tests cover parsing, validation, team-round accounting and
+consistency, economy bands, holder and zone statistics, timing buckets,
+handoffs (including multi-team and multi-match grouping), note
+thresholds, safe rendering of imported names and the bundled sample data.
 
 ## Project layout
 

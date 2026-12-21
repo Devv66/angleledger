@@ -29,7 +29,7 @@ carry their sample sizes, and exports the report as Markdown or JSON.
 
 Vanilla JavaScript ES modules with no dependencies and no build step. All
 analytics are pure functions in one module shared by the page and a Node
-test suite (19 tests). The design is plain and table-first, like the
+test suite (27 tests). The design is plain and table-first, like the
 scouting sheets coaching staff already read.
 
 JetBrains tooling: [Fill in after real use - for example: developed and
@@ -50,7 +50,8 @@ Keeping the statistics honest. Buy rate is measured per team-round rather
 than per player row so five-player rounds cannot inflate it. Notes only
 appear when a tendency passes a threshold and a minimum sample, and every
 note shows its counts. Invalid imported rows are rejected and counted
-instead of being silently repaired.
+instead of being silently repaired, including rows without a match id and
+team-rounds whose rows disagree on shared facts.
 
 ## Testing instructions
 
