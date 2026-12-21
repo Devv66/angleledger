@@ -1,0 +1,1 @@
+{"description":"Operator tendency profiler for VALORANT coaching staff","license":"MIT","name":"angleledger","private":true,"scripts":{"sample":"node tools/generate-sample.mjs","serve":"python3 -m http.server 8080","test":"node --test tests/core.test.js"},"type":"module","version":"1.0.0"}

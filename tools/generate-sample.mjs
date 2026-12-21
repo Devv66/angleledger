@@ -1,0 +1,146 @@
+// Generates the bundled sample dataset.
+// The data is synthetic and labelled as sample data in the app. It exists so
+// judges can evaluate the tool without private match data. Real scouting data
+// can be imported as CSV or JSON in the documented schema.
+//
+// Run: node tools/generate-sample.mjs
+
+import { writeFileSync } from "node:fs";
+
+// Small deterministic PRNG so the sample is identical on every run.
+function mulberry32(seed) {
+  return function next() {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rand = mulberry32(20261221);
+const pick = (items) => items[Math.floor(rand() * items.length)];
+const weighted = (pairs) => {
+  const total = pairs.reduce((sum, [, w]) => sum + w, 0);
+  let roll = rand() * total;
+  for (const [value, w] of pairs) {
+    roll -= w;
+    if (roll <= 0) return value;
+  }
+  return pairs[pairs.length - 1][0];
+};
+
+// Fictional teams, players, roles and maps. No game artwork or assets.
+const TEAMS = [
+  {
+    name: "Northline",
+    players: [
+      { player: "kestrel", agent: "Duelist", opWeight: 72 },
+      { player: "marlow", agent: "Sentinel", opWeight: 18 },
+      { player: "pavel", agent: "Controller", opWeight: 4 },
+      { player: "sora", agent: "Initiator", opWeight: 4 },
+      { player: "denny", agent: "Flex", opWeight: 2 },
+    ],
+    // Northline plays forward and forces the Operator often.
+    zoneWeights: [["A main", 26], ["Mid doors", 22], ["B main", 16], ["A link", 12], ["Mid", 10], ["A site", 8], ["B site", 6]],
+    forceOpChance: 0.42,
+    earlyPeek: true,
+  },
+  {
+    name: "Vantage Five",
+    players: [
+      { player: "oriel", agent: "Sentinel", opWeight: 55 },
+      { player: "tamsin", agent: "Duelist", opWeight: 30 },
+      { player: "ruud", agent: "Controller", opWeight: 6 },
+      { player: "ikeda", agent: "Initiator", opWeight: 5 },
+      { player: "blair", agent: "Flex", opWeight: 4 },
+    ],
+    // Vantage Five plays deep and rarely forces.
+    zoneWeights: [["A site", 24], ["B site", 22], ["Back site", 14], ["A link", 14], ["B link", 12], ["Mid", 8], ["A main", 6]],
+    forceOpChance: 0.12,
+    earlyPeek: false,
+  },
+];
+
+const MAPS = ["Harborline", "Foundry", "Relay"];
+const ZONE_COORDS = {
+  "A main": [18, 22], "A site": [14, 14], "A link": [30, 30],
+  "Mid doors": [50, 38], "Mid": [50, 52],
+  "B main": [82, 24], "B site": [86, 14], "B link": [70, 32],
+  "Back site": [50, 10],
+};
+
+const events = [];
+
+for (let matchIndex = 0; matchIndex < 6; matchIndex += 1) {
+  const map = MAPS[matchIndex % MAPS.length];
+  const matchId = `sample-match-${matchIndex + 1}`;
+  for (let round = 1; round <= 24; round += 1) {
+    const firstHalf = round <= 12;
+    for (const [teamIndex, team] of TEAMS.entries()) {
+      const side = (teamIndex === 0) === firstHalf ? "defense" : "attack";
+      const pistol = round === 1 || round === 13;
+      const economy = pistol
+        ? 4000
+        : Math.round(weighted([[7000, 14], [14000, 24], [22000, 27], [31000, 35]]) + rand() * 3000);
+      const opChance = pistol
+        ? 0
+        : economy >= 27000
+          ? 0.78
+          : economy >= 19000
+            ? 0.45
+            : economy >= 10000
+              ? team.forceOpChance
+              : 0.04;
+      const hasOp = rand() < opChance;
+      const holder = hasOp
+        ? weighted(team.players.map((p) => [p.player, p.opWeight]))
+        : null;
+      const roundWon = rand() < (hasOp ? 0.56 : 0.46);
+
+      for (const member of team.players) {
+        const isHolder = member.player === holder;
+        const zone = isHolder
+          ? weighted(team.zoneWeights)
+          : pick(Object.keys(ZONE_COORDS));
+        const [zx, zy] = ZONE_COORDS[zone];
+        const firstBloodRoll = rand();
+        events.push({
+          matchId,
+          map,
+          side,
+          round,
+          team: team.name,
+          player: member.player,
+          agent: member.agent,
+          weapon: isHolder ? "Operator" : pistol ? "Other" : economy < 10000 ? "Other" : "Rifle",
+          zone,
+          x: Math.round(Math.min(98, Math.max(2, zx + (rand() - 0.5) * 12))),
+          y: Math.round(Math.min(98, Math.max(2, zy + (rand() - 0.5) * 12))),
+          teamEconomy: economy,
+          firstBlood: isHolder
+            ? firstBloodRoll < 0.34 ? "win" : firstBloodRoll < 0.52 ? "loss" : "none"
+            : firstBloodRoll < 0.1 ? "win" : firstBloodRoll < 0.2 ? "loss" : "none",
+          died: rand() < (isHolder ? 0.42 : 0.55),
+          roundWon,
+          peekSecond: isHolder
+            ? Math.round(team.earlyPeek ? 4 + rand() * 26 : 18 + rand() * 55)
+            : null,
+        });
+      }
+    }
+  }
+}
+
+const header = [
+  "// Bundled sample dataset. Synthetic data with fictional teams, players and",
+  "// maps, generated by tools/generate-sample.mjs. It is labelled as sample",
+  "// data in the interface and is not real match telemetry.",
+  "",
+].join("\n");
+
+writeFileSync(
+  new URL("../sample-data.js", import.meta.url),
+  `${header}export const SAMPLE_EVENTS = ${JSON.stringify(events)};\n`
+);
+console.log(`Wrote ${events.length} sample events.`);

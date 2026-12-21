@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AngleLedger - Operator tendency profiler</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <h1>AngleLedger</h1>
+    <p class="subtitle">Operator tendency profiler for VALORANT coaching staff</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-labelledby="data-heading">
+    <h2 id="data-heading">Data</h2>
+    <p id="data-status" class="note"></p>
+    <div class="controls">
+      <label>
+        Team
+        <select id="filter-team"></select>
+      </label>
+      <label>
+        Map
+        <select id="filter-map"></select>
+      </label>
+      <label>
+        Side
+        <select id="filter-side">
+          <option value="">Both sides</option>
+          <option value="defense">Defense</option>
+          <option value="attack">Attack</option>
+        </select>
+      </label>
+      <label class="file-label">
+        Import CSV or JSON
+        <input type="file" id="import-file" accept=".csv,.json">
+      </label>
+      <button type="button" id="reset-sample">Reset to sample data</button>
+    </div>
+    <p class="note">
+      Import format: one row per player per round with columns
+      matchId, map, side, round, team, player, agent, weapon, zone, x, y,
+      teamEconomy, firstBlood, died, roundWon, peekSecond.
+      Files are read in the browser only. Nothing is uploaded.
+    </p>
+    <p id="import-message" class="note" role="status"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="summary-heading">
+    <h2 id="summary-heading">Summary</h2>
+    <div id="summary-grid" class="summary-grid"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="notes-heading">
+    <h2 id="notes-heading">Counter-strat notes</h2>
+    <ul id="notes-list" class="notes"></ul>
+  </section>
+
+  <div class="two-col">
+    <section class="panel" aria-labelledby="holders-heading">
+      <h2 id="holders-heading">Operator holders</h2>
+      <div class="table-scroll">
+        <table id="holders-table">
+          <thead>
+            <tr>
+              <th>Player</th><th>Role</th><th>Op rounds</th><th>Share</th>
+              <th>First blood</th><th>Survival</th><th>Round win</th><th>Median peek</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="zones-heading">
+      <h2 id="zones-heading">Setup zones</h2>
+      <div class="table-scroll">
+        <table id="zones-table">
+          <thead>
+            <tr>
+              <th>Zone</th><th>Depth</th><th>Rounds</th><th>Share</th>
+              <th>First blood</th><th>Death rate</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="two-col">
+    <section class="panel" aria-labelledby="map-heading">
+      <h2 id="map-heading">Setup positions</h2>
+      <p class="note">Schematic zone grid. Each point is one Operator round. Forward zones are at the top.</p>
+      <svg id="position-map" viewBox="0 0 100 100" role="img" aria-label="Operator setup positions"></svg>
+      <p class="note" id="depth-line"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="economy-heading">
+      <h2 id="economy-heading">Buy rate by economy</h2>
+      <div class="table-scroll">
+        <table id="economy-table">
+          <thead>
+            <tr><th>Band</th><th>Rounds</th><th>Operator rounds</th><th>Buy rate</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h3>First contact timing</h3>
+      <div class="table-scroll">
+        <table id="timing-table">
+          <thead>
+            <tr><th>Window</th><th>Contacts</th><th>First bloods</th><th>Deaths</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="export-heading">
+    <h2 id="export-heading">Export</h2>
+    <p class="note">Download the current report for the coaching staff.</p>
+    <div class="controls">
+      <button type="button" id="export-md">Download report (.md)</button>
+      <button type="button" id="export-json">Download data (.json)</button>
+    </div>
+  </section>
+
+  <footer class="note">
+    AngleLedger is an independent scouting tool. It is not affiliated with
+    Riot Games or Cloud9. Bundled data is synthetic sample data with fictional
+    teams, players and maps.
+  </footer>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Tests" type="NodeJSConfigurationType" application-parameters="--test tests/core.test.js" path-to-js-file="node" working-dir="$PROJECT_DIR$">
+    <method v="2" />
+  </configuration>
+</component>
