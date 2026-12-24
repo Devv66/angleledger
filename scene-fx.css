@@ -1,0 +1,15 @@
+:root{--fx-accent:#ff4655;--fx-glow:rgba(255,70,85,.55);--fx-sheen:rgba(255,70,85,.10)}
+.hero{position:relative;overflow:hidden}.hero-inner{position:relative;z-index:1;transform:translateY(calc(var(--fx-scroll,0)*0.04px))}
+
+/* Interactive scene layer: depth, tilt, magnetic controls, scroll progress.
+   Decorative only; content and controls stay fully usable without it. */
+.fx-progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:90;background:var(--fx-accent);box-shadow:0 0 12px var(--fx-glow);pointer-events:none}
+.fx-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.fx-tilt{transform-style:preserve-3d;will-change:transform;transition:box-shadow .35s ease}
+.fx-tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(420px circle at var(--fx-mx,50%) var(--fx-my,50%),var(--fx-sheen),transparent 65%)}
+.fx-tilt:hover::after{opacity:1}
+.fx-magnetic{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.fx-reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.fx-reveal.fx-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.fx-canvas{display:none}.fx-reveal{opacity:1;transform:none;transition:none}.fx-tilt,.fx-magnetic{transition:none}}
+@media (hover:none){.fx-tilt::after{display:none}}
