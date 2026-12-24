@@ -3,21 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="description" content="AngleLedger: a browser-only Operator tendency profiler for VALORANT coaching staff. Synthetic sample data, local CSV/JSON import, nothing uploaded.">
 <title>AngleLedger - Operator tendency profiler</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap">
-    <h1>AngleLedger</h1>
-    <p class="subtitle">Operator tendency profiler for VALORANT coaching staff</p>
+
+<header class="command-bar">
+  <div class="wrap command-inner">
+    <a class="brand" href="#top" aria-label="AngleLedger home">
+      <span class="reticle" aria-hidden="true"><span class="reticle-dot"></span></span>
+      <span class="brand-text">ANGLE<em>LEDGER</em></span>
+    </a>
+    <nav class="command-nav" aria-label="Sections">
+      <a href="#data-heading">Data</a>
+      <a href="#summary-heading">Readout</a>
+      <a href="#notes-heading">Counter-strat</a>
+      <a href="#map-heading">Positions</a>
+      <a href="#privacy-heading">Privacy</a>
+      <a href="#export-heading">Export</a>
+    </nav>
+    <div class="command-status">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>BROWSER-ONLY</span>
+      <span class="clock"><span class="clock-label">LOCAL</span> <span id="session-clock">--:--:--</span></span>
+    </div>
   </div>
 </header>
 
+<div class="hero" id="top">
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="kicker">Scouting desk / Operator tendency profiler</p>
+      <h1>Where the<br>Operator <span class="hero-accent">holds.</span><br>When it peeks.<br>What it costs.</h1>
+      <p class="subtitle">A tendency readout for VALORANT coaching staff: holder share, setup zones,
+      depth, economy buy rate and first-contact timing, computed entirely in this tab.</p>
+      <p class="hero-tags" aria-label="Key properties">
+        <span>Synthetic sample bundled</span>
+        <span>CSV / JSON import</span>
+        <span>Nothing uploaded</span>
+        <span>Report export</span>
+      </p>
+    </div>
+    <div class="hero-scope" aria-hidden="true">
+      <div class="scope-ring scope-ring-outer"></div>
+      <div class="scope-ring scope-ring-mid"></div>
+      <div class="scope-ring scope-ring-inner"></div>
+      <div class="scope-cross scope-cross-h"></div>
+      <div class="scope-cross scope-cross-v"></div>
+      <div class="scope-sweep"></div>
+      <span class="scope-tick tick-n">FWD</span>
+      <span class="scope-tick tick-s">DEEP</span>
+      <span class="scope-tick tick-w">A</span>
+      <span class="scope-tick tick-e">B</span>
+      <span class="scope-blip blip-1"></span>
+      <span class="scope-blip blip-2"></span>
+      <span class="scope-blip blip-3"></span>
+    </div>
+  </div>
+</div>
+
 <main class="wrap">
-  <section class="panel" aria-labelledby="data-heading">
-    <h2 id="data-heading">Data</h2>
-    <p id="data-status" class="note"></p>
+
+  <section class="panel panel-data" aria-labelledby="data-heading">
+    <div class="panel-head">
+      <span class="panel-index" aria-hidden="true">01</span>
+      <h2 id="data-heading">Data intake</h2>
+      <p id="data-status" class="note data-status" role="status"></p>
+    </div>
     <div class="controls">
       <label>
         Team
@@ -43,26 +98,37 @@
     </div>
     <p class="note">
       Import format: one row per player per round with columns
-      matchId, map, side, round, team, player, agent, weapon, zone, x, y,
-      teamEconomy, firstBlood, died, roundWon, peekSecond.
+      <code>matchId, map, side, round, team, player, agent, weapon, zone, x, y,
+      teamEconomy, firstBlood, died, roundWon, peekSecond</code>.
       Files are read in the browser only. Nothing is uploaded.
     </p>
-    <p id="import-message" class="note" role="status"></p>
+    <p id="import-message" class="note import-message" role="status"></p>
   </section>
 
-  <section class="panel" aria-labelledby="summary-heading">
-    <h2 id="summary-heading">Summary</h2>
+  <section class="panel panel-summary" aria-labelledby="summary-heading">
+    <div class="panel-head">
+      <span class="panel-index" aria-hidden="true">02</span>
+      <h2 id="summary-heading">Tendency readout</h2>
+      <p class="note panel-head-note">Recomputed on every filter change</p>
+    </div>
     <div id="summary-grid" class="summary-grid"></div>
   </section>
 
-  <section class="panel" aria-labelledby="notes-heading">
-    <h2 id="notes-heading">Counter-strat notes</h2>
+  <section class="panel panel-notes" aria-labelledby="notes-heading">
+    <div class="panel-head">
+      <span class="panel-index" aria-hidden="true">03</span>
+      <h2 id="notes-heading">Counter-strat notes</h2>
+      <p class="note panel-head-note">Derived from the filtered rounds, not opinion</p>
+    </div>
     <ul id="notes-list" class="notes"></ul>
   </section>
 
   <div class="two-col">
     <section class="panel" aria-labelledby="holders-heading">
-      <h2 id="holders-heading">Operator holders</h2>
+      <div class="panel-head">
+        <span class="panel-index" aria-hidden="true">04</span>
+        <h2 id="holders-heading">Operator holders</h2>
+      </div>
       <div class="table-scroll">
         <table id="holders-table">
           <thead>
@@ -77,7 +143,10 @@
     </section>
 
     <section class="panel" aria-labelledby="zones-heading">
-      <h2 id="zones-heading">Setup zones</h2>
+      <div class="panel-head">
+        <span class="panel-index" aria-hidden="true">05</span>
+        <h2 id="zones-heading">Setup zones</h2>
+      </div>
       <div class="table-scroll">
         <table id="zones-table">
           <thead>
@@ -93,15 +162,29 @@
   </div>
 
   <div class="two-col">
-    <section class="panel" aria-labelledby="map-heading">
-      <h2 id="map-heading">Setup positions</h2>
-      <p class="note">Schematic zone grid. Each point is one Operator round. Forward zones are at the top.</p>
-      <svg id="position-map" viewBox="0 0 100 100" role="img" aria-label="Operator setup positions"></svg>
+    <section class="panel panel-map" aria-labelledby="map-heading">
+      <div class="panel-head">
+        <span class="panel-index" aria-hidden="true">06</span>
+        <h2 id="map-heading">Setup positions</h2>
+      </div>
+      <p class="note">Schematic zone grid, not a game map. Each point is one Operator round.
+      Forward zones are at the top. Hover a point for player, zone and round.</p>
+      <div class="map-frame">
+        <svg id="position-map" viewBox="0 0 100 100" role="img" aria-label="Operator setup positions"></svg>
+      </div>
+      <ul class="map-legend" aria-label="Point legend">
+        <li><span class="legend-dot legend-win" aria-hidden="true"></span>Won first blood</li>
+        <li><span class="legend-dot legend-alive" aria-hidden="true"></span>Survived the round</li>
+        <li><span class="legend-dot legend-died" aria-hidden="true"></span>Died</li>
+      </ul>
       <p class="note" id="depth-line"></p>
     </section>
 
     <section class="panel" aria-labelledby="economy-heading">
-      <h2 id="economy-heading">Buy rate by economy</h2>
+      <div class="panel-head">
+        <span class="panel-index" aria-hidden="true">07</span>
+        <h2 id="economy-heading">Buy rate by economy</h2>
+      </div>
       <div class="table-scroll">
         <table id="economy-table">
           <thead>
@@ -122,19 +205,47 @@
     </section>
   </div>
 
-  <section class="panel" aria-labelledby="export-heading">
-    <h2 id="export-heading">Export</h2>
-    <p class="note">Download the current report for the coaching staff.</p>
-    <div class="controls">
-      <button type="button" id="export-md">Download report (.md)</button>
-      <button type="button" id="export-json">Download data (.json)</button>
-    </div>
-  </section>
+  <div class="two-col">
+    <section class="panel panel-privacy" aria-labelledby="privacy-heading">
+      <div class="panel-head">
+        <span class="panel-index" aria-hidden="true">08</span>
+        <h2 id="privacy-heading">Privacy and security</h2>
+      </div>
+      <ul class="privacy-list">
+        <li><strong>Browser-only.</strong> Imported files are parsed in this tab with the
+        File API. There is no server, no account and no upload path in this tool.</li>
+        <li><strong>No tracking.</strong> No analytics, no cookies, no third-party requests.
+        A Content-Security-Policy restricts the page to its own scripts and styles.</li>
+        <li><strong>Imports are validated.</strong> Rows that fail field, range or
+        team-round consistency checks are rejected and counted, never silently repaired.
+        Imported names are rendered as text, never as markup.</li>
+        <li><strong>Exports stay local.</strong> Reports are generated in the browser and
+        downloaded by you; closing the tab discards the imported data.</li>
+        <li><strong>Honest scope.</strong> The bundled dataset is synthetic with fictional
+        teams, players and maps. Tendencies describe the loaded rounds only; they are
+        not a prediction and not live match data.</li>
+      </ul>
+    </section>
 
-  <footer class="note">
-    AngleLedger is an independent scouting tool. It is not affiliated with
+    <section class="panel panel-export" aria-labelledby="export-heading">
+      <div class="panel-head">
+        <span class="panel-index" aria-hidden="true">09</span>
+        <h2 id="export-heading">Export</h2>
+      </div>
+      <p class="note">Download the current filtered report for the coaching staff.
+      The Markdown file is ready to paste into a prep document; the JSON file carries
+      the same summary and notes for further analysis.</p>
+      <div class="controls">
+        <button type="button" id="export-md" class="btn-primary">Download report (.md)</button>
+        <button type="button" id="export-json">Download data (.json)</button>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <p>AngleLedger is an independent scouting tool. It is not affiliated with
     Riot Games or Cloud9. Bundled data is synthetic sample data with fictional
-    teams, players and maps.
+    teams, players and maps.</p>
   </footer>
 </main>
 

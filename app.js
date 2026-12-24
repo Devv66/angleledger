@@ -46,6 +46,11 @@ function tableRows(tbody, rows) {
     for (const cell of cells) {
       const td = document.createElement("td");
       td.textContent = cell;
+      const heat = /^(\d+)%$/.exec(cell);
+      if (heat) {
+        td.className = "heat";
+        td.style.setProperty("--heat", String(Math.min(100, Number(heat[1])) / 100));
+      }
       tr.appendChild(td);
     }
     tbody.appendChild(tr);
@@ -79,29 +84,72 @@ function renderMap(events) {
   const parts = [];
   // Schematic zone bands: forward at top, deep at bottom. Original grid,
   // not a game map.
-  parts.push(svgElement("rect", { x: 0, y: 0, width: 100, height: 34, fill: "#eef2f6" }));
-  parts.push(svgElement("rect", { x: 0, y: 34, width: 100, height: 33, fill: "#f7f8f9" }));
-  parts.push(svgElement("rect", { x: 0, y: 67, width: 100, height: 33, fill: "#eef2f6" }));
-  parts.push(svgElement("line", { x1: 33, y1: 0, x2: 33, y2: 100, stroke: "#d8dcdf" }));
-  parts.push(svgElement("line", { x1: 67, y1: 0, x2: 67, y2: 100, stroke: "#d8dcdf" }));
+  parts.push(svgElement("rect", { x: 0, y: 0, width: 100, height: 34, fill: "#1a1f24" }));
+  parts.push(svgElement("rect", { x: 0, y: 34, width: 100, height: 33, fill: "#14181c" }));
+  parts.push(svgElement("rect", { x: 0, y: 67, width: 100, height: 33, fill: "#101317" }));
+  for (const x of [16.7, 33.3, 50, 66.7, 83.3]) {
+    parts.push(svgElement("line", { x1: x, y1: 0, x2: x, y2: 100, stroke: "#232a30", "stroke-width": 0.3 }));
+  }
+  for (const y of [16.7, 33.3, 50, 66.7, 83.3]) {
+    parts.push(svgElement("line", { x1: 0, y1: y, x2: 100, y2: y, stroke: "#232a30", "stroke-width": 0.3 }));
+  }
+  // Centre reticle.
+  parts.push(svgElement("circle", { cx: 50, cy: 50, r: 13, fill: "none", stroke: "#39414a", "stroke-width": 0.35, "stroke-dasharray": "1.6 1.6" }));
+  parts.push(svgElement("circle", { cx: 50, cy: 50, r: 0.7, fill: "#f0a63c" }));
   const labels = [
-    [2, 6, "Forward"], [2, 40, "Mid"], [2, 73, "Deep"],
-    [12, 97, "A side"], [45, 97, "Mid"], [78, 97, "B side"],
+    [2, 6, "FORWARD"], [2, 40, "MID"], [2, 73, "DEEP"],
+    [10, 97, "A SIDE"], [45, 97, "MID"], [76, 97, "B SIDE"],
   ];
   for (const [x, y, text] of labels) {
-    parts.push(svgElement("text", { x, y, "font-size": 4, fill: "#5a5a5a" }, text));
+    parts.push(svgElement("text", {
+      x, y, "font-size": 3.4, fill: "#6b747c",
+      "font-family": "monospace", "letter-spacing": 0.6,
+    }, text));
   }
+  // Slow scan sweep across the grid (disabled under reduced motion).
+  const scan = svgElement("rect", { x: 0, y: 0, width: 100, height: 6 });
+  scan.setAttribute("class", "scan-line");
+  parts.push(scan);
   for (const e of opEvents) {
-    const fill = e.firstBlood === "win" ? "#1f4e79" : e.died ? "#8a8f94" : "#5b84a8";
+    const won = e.firstBlood === "win";
+    const fill = won ? "#f0a63c" : e.died ? "#c65b4a" : "#57b08c";
+    if (won) {
+      const ring = svgElement("circle", { cx: e.x, cy: e.y, r: 1.6 });
+      ring.setAttribute("class", "pulse-ring");
+      // Stagger the pulses so the map breathes instead of blinking in unison.
+      ring.style.animationDelay = `${(e.round % 7) * 0.4}s`;
+      parts.push(ring);
+    }
     const circle = svgElement("circle", {
-      cx: e.x, cy: e.y, r: 1.4, fill, "fill-opacity": 0.75,
+      cx: e.x, cy: e.y, r: 1.35, fill, "fill-opacity": 0.88,
     });
+    circle.setAttribute("class", "map-point");
     circle.appendChild(
       svgElement("title", {}, `${e.player}, ${e.zone}, round ${e.round}`)
     );
     parts.push(circle);
   }
   svg.replaceChildren(...parts);
+}
+
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+// Count numeric KPI values up from zero; names and "n/a" stay as-is.
+function animateValue(node, value) {
+  const match = /^(\d+)(%?)$/.exec(value);
+  if (!match || REDUCED_MOTION.matches) return;
+  const target = Number(match[1]);
+  const suffix = match[2];
+  if (target === 0) return;
+  const start = performance.now();
+  const duration = 750;
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    node.textContent = `${Math.round(target * eased)}${suffix}`;
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 function render() {
@@ -142,14 +190,34 @@ function render() {
       labelNode.className = "label";
       labelNode.textContent = label;
       item.append(valueNode, labelNode);
+      const percent = /^(\d+)%$/.exec(value);
+      if (percent) {
+        const meter = document.createElement("div");
+        meter.className = "summary-meter";
+        const fillNode = document.createElement("div");
+        fillNode.className = "summary-meter-fill";
+        meter.appendChild(fillNode);
+        item.appendChild(meter);
+        requestAnimationFrame(() => {
+          fillNode.style.width = `${Math.min(100, Number(percent[1]))}%`;
+        });
+      }
+      animateValue(valueNode, value);
       return item;
     })
   );
 
   el("notes-list").replaceChildren(
-    ...notes.map((n) => {
+    ...notes.map((n, i) => {
       const li = document.createElement("li");
-      li.textContent = n.text;
+      li.style.animationDelay = `${i * 0.07}s`;
+      const index = document.createElement("span");
+      index.className = "note-index";
+      index.setAttribute("aria-hidden", "true");
+      index.textContent = String(i + 1).padStart(2, "0");
+      const text = document.createElement("span");
+      text.textContent = n.text;
+      li.append(index, text);
       return li;
     })
   );
@@ -194,7 +262,7 @@ function render() {
   const depthText = summary.depth
     .map((d) => `${d.id} ${pct(d.share)}`)
     .join(", ");
-  el("depth-line").textContent = `Setup depth: ${depthText}. Dark points won the first blood, grey points died.`;
+  el("depth-line").textContent = `Setup depth: ${depthText}. Amber points won the first blood, sage survived, rust died.`;
 
   state.currentSummary = summary;
   state.currentNotes = notes;
@@ -281,3 +349,14 @@ el("export-json").addEventListener("click", () => {
 
 refreshFilterOptions();
 render();
+
+// Local desk clock in the command bar. It shows the viewer's own time;
+// it is not live match data.
+const clockNode = el("session-clock");
+if (clockNode) {
+  const tickClock = () => {
+    clockNode.textContent = new Date().toLocaleTimeString([], { hour12: false });
+  };
+  tickClock();
+  setInterval(tickClock, 1000);
+}
