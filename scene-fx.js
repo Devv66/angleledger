@@ -223,7 +223,8 @@
     }
     if (demo) {
       mouse.x = W * 0.62; mouse.y = H * 0.34; mouse.live = true; mouse.inside = true;
-      ret.x = mouse.x; ret.y = mouse.y;
+      mouse.clientX = r.left + mouse.x; mouse.clientY = r.top + mouse.y;
+      ret.x = mouse.clientX; ret.y = mouse.clientY;
       if (reticle) reticle.classList.add("fx-on");
       tilt.tx = 0.45; tilt.ty = -0.3;
     }
@@ -544,6 +545,24 @@
     if (heroVisible || fine) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+  /* paint one settled frame immediately so the hero is never blank
+     before the first animation frame (and demo captures show the scene) */
+  if (demo) {
+    for (var di = 0; di < 60; di++) drawScene(0.9 + di * 0.016);
+    tilt.x = tilt.tx; tilt.y = tilt.ty;
+    if (reticle) {
+      reticle.style.transform =
+        "translate(" + (ret.x - 23) + "px," + (ret.y - 23) + "px)";
+      var db = ((Math.atan2(-(mouse.y - scopeC.y), mouse.x - scopeC.x) * 180 / Math.PI) + 360) % 360;
+      retLabel.textContent = db.toFixed(0) + " DEG";
+    }
+    if (copyEl) copyEl.style.transform =
+      "perspective(1100px) rotateY(2.3deg) rotateX(1.2deg) translate3d(6px,-3px,0)";
+    if (scopeEl) scopeEl.style.transform =
+      "perspective(900px) rotateY(7.2deg) rotateX(3.9deg) translate3d(-9px,4px,0)";
+  } else {
+    drawScene(0.8);
+  }
   kick();
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
@@ -600,14 +619,15 @@
   function firePulse(clientX, clientY) {
     [1, 2, 3].forEach(function (n) {
       var ring = document.createElement("span");
-      ring.className = "fx-pulse" + (n > 1 ? " fx-pulse-" + n : "");
+      ring.className = "fx-pulse" + (n > 1 ? " fx-pulse-" + n : "") +
+        (demo ? " fx-pulse-demo" : "");
       var size = 90 + n * 90;
       ring.style.width = size + "px";
       ring.style.height = size + "px";
       ring.style.left = clientX + "px";
       ring.style.top = clientY + "px";
       document.body.appendChild(ring);
-      setTimeout(function () { ring.remove(); }, 1250);
+      if (!demo) setTimeout(function () { ring.remove(); }, 1250);
     });
     var r = hero.getBoundingClientRect();
     shocks.push({ x: clientX - r.left, y: clientY - r.top, r: 8, max: 260 });
@@ -623,10 +643,9 @@
     firePulse(e.clientX, e.clientY);
   });
   if (demo) {
-    setTimeout(function () {
-      var r = hero.getBoundingClientRect();
-      firePulse(r.left + W * 0.62, r.top + H * 0.34);
-    }, 650);
+    var dr = hero.getBoundingClientRect();
+    firePulse(dr.left + W * 0.62, dr.top + H * 0.34);
+    drawScene(1.9);
   }
 
   /* ---------------- cards: 3D tilt + glare, re-bound on re-render ------- */
