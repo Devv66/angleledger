@@ -329,3 +329,99 @@ tbody tr.fx-row-in { animation: fx-row-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) bo
   .hero-scope.fx-zoom { animation: none; }
   .fx-tilt, .fx-magnetic { transition: none; }
 }
+
+/* ---------- reel upgrade: ticker marquee ---------- */
+.fx-ticker {
+  position: relative; z-index: 1; overflow: hidden;
+  border-bottom: 1px solid var(--line, #2a3036);
+  background: #101315; padding: 10px 0;
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.fx-ticker-inner { display: flex; width: max-content; animation: fx-ticker-move 26s linear infinite; }
+.fx-ticker:hover .fx-ticker-inner { animation-play-state: paused; }
+.fx-ticker-track { display: inline-flex; align-items: center; flex: none; }
+.fx-ticker-word {
+  font-family: var(--cond, sans-serif); font-size: 17px; font-weight: 700;
+  letter-spacing: 0.22em; text-transform: uppercase; color: rgba(236, 231, 220, 0.34);
+  padding: 0 18px; white-space: nowrap;
+  -webkit-text-stroke: 1px rgba(240, 166, 60, 0.4); color: transparent;
+}
+.fx-ticker-word:nth-child(4n+1) { -webkit-text-stroke: 0; color: var(--fx-amber); }
+.fx-ticker-sep { color: rgba(87, 176, 140, 0.65); font-family: var(--mono); font-size: 12px; }
+@keyframes fx-ticker-move { to { transform: translateX(-50%); } }
+
+/* ---------- kinetic panel headings ---------- */
+.fx-char {
+  display: inline-block; opacity: 0;
+  transform: translateY(0.55em) rotate(4deg);
+  transition: opacity 0.5s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 26ms);
+}
+.panel.fx-in .fx-char, .panel.fx-scene-live .fx-char { opacity: 1; transform: none; }
+.hero-accent { position: relative; }
+body.fx-ready .hero-accent { animation: fx-accent-pulse 3.2s ease-in-out infinite; }
+@keyframes fx-accent-pulse {
+  0%, 100% { text-shadow: 0 0 0 rgba(240, 166, 60, 0); }
+  50% { text-shadow: 0 0 26px rgba(240, 166, 60, 0.55); }
+}
+
+/* ---------- scroll scene atmosphere phases ---------- */
+body[data-fx-scene="1"]::before {
+  background-image:
+    repeating-linear-gradient(to right, rgba(87, 176, 140, 0.04) 0 1px, transparent 1px 144px),
+    repeating-linear-gradient(to bottom, rgba(236, 231, 220, 0.028) 0 1px, transparent 1px 144px);
+}
+body[data-fx-scene="2"]::before {
+  background-image:
+    repeating-linear-gradient(to right, rgba(198, 91, 74, 0.04) 0 1px, transparent 1px 144px),
+    repeating-linear-gradient(to bottom, rgba(236, 231, 220, 0.028) 0 1px, transparent 1px 144px);
+}
+body::before { transition: background-image 0.8s ease; }
+body.fx-shot .hero-inner { animation: fx-recoil 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes fx-recoil {
+  0% { translate: 0 0; } 30% { translate: -3px 2px; } 100% { translate: 0 0; }
+}
+
+/* ---------- heatmap auto-wave + meter shimmer ---------- */
+td.heat.fx-heat-sweep { animation: fx-heat-sweep 0.9s ease both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes fx-heat-sweep {
+  0% { box-shadow: inset 0 0 0 999px rgba(240, 166, 60, 0); }
+  45% { box-shadow: inset 0 0 0 999px rgba(240, 166, 60, 0.3), inset 0 0 22px rgba(240, 166, 60, 0.45); }
+  100% { box-shadow: inset 0 0 0 999px rgba(240, 166, 60, 0); }
+}
+.summary-meter { position: relative; overflow: hidden; }
+.summary-meter-fill { position: relative; transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+.summary-meter-fill::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 240, 210, 0.55) 50%, transparent 70%);
+  transform: translateX(-110%);
+  animation: fx-meter-shine 2.8s ease-in-out infinite;
+}
+@keyframes fx-meter-shine { 55%, 100% { transform: translateX(110%); } }
+.summary-item .value { font-variant-numeric: tabular-nums; }
+
+/* ---------- map point pulse wave ---------- */
+#position-map .map-point.fx-map-pulse {
+  animation: fx-map-pulse 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+@keyframes fx-map-pulse {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+
+/* ---------- reticle spin ring ---------- */
+.fx-reticle .fx-r-ring { animation: fx-ring-spin 7s linear infinite; }
+.fx-reticle.fx-lock .fx-r-ring { animation: none; }
+@keyframes fx-ring-spin { to { rotate: 360deg; } }
+
+@media (max-width: 560px) {
+  .fx-ticker-word { font-size: 14px; padding: 0 12px; }
+  .fx-ticker-inner { animation-duration: 20s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-ticker-inner, body.fx-ready .hero-accent, td.heat.fx-heat-sweep,
+  .summary-meter-fill::after, #position-map .map-point.fx-map-pulse,
+  .fx-reticle .fx-r-ring, body.fx-shot .hero-inner { animation: none !important; }
+  .fx-char { opacity: 1; transform: none; transition: none; }
+}

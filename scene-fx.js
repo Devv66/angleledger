@@ -1,4 +1,4 @@
-// AngleLedger interactive scene layer.
+// AngleLedger interactive scene layer (reel upgrade).
 // Scope reticle tracks the cursor with spring lag, angle cones swing
 // toward it, a radar sweep flares blips, hero type and scope tilt in 3D,
 // scroll shifts the scene and staggers panels in, cards tilt with glare,
@@ -141,6 +141,65 @@
     onScroll();
   });
 
+
+  /* ---------------- reel layer: marquee ticker under hero ------------- */
+  if (hero) {
+    var ticker = document.createElement("div");
+    ticker.className = "fx-ticker";
+    ticker.setAttribute("aria-hidden", "true");
+    var words = ["HOLDER SHARE", "SETUP ZONES", "DEPTH READ", "ECONOMY BUY RATE",
+      "FIRST-CONTACT TIMING", "COUNTER-STRAT NOTES", "SYNTHETIC SAMPLE DATA",
+      "BROWSER-ONLY", "NOTHING UPLOADED", "ANGLE LEDGER"];
+    var trackHtml = "";
+    for (var rep = 0; rep < 2; rep++) {
+      trackHtml += '<span class="fx-ticker-track">' + words.map(function (w) {
+        return '<span class="fx-ticker-word">' + w + '</span><span class="fx-ticker-sep">///</span>';
+      }).join("") + "</span>";
+    }
+    ticker.innerHTML = '<div class="fx-ticker-inner">' + trackHtml + "</div>";
+    hero.after(ticker);
+  }
+
+  /* kinetic panel headings: letters rise when the scene activates */
+  if (!reduced) {
+    document.querySelectorAll(".panel-head h2").forEach(function (h2) {
+      var text = h2.textContent;
+      h2.setAttribute("aria-label", text);
+      h2.textContent = "";
+      text.split("").forEach(function (ch, i) {
+        var sp = document.createElement("span");
+        sp.className = "fx-char";
+        sp.setAttribute("aria-hidden", "true");
+        sp.style.setProperty("--i", String(i));
+        sp.textContent = ch === " " ? "\u00a0" : ch;
+        h2.appendChild(sp);
+      });
+    });
+  }
+
+  /* scroll scene phase: accent atmosphere shifts per active panel */
+  if (!reduced && "IntersectionObserver" in window) {
+    var sceneIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var idx = panels.indexOf(e.target);
+        document.body.dataset.fxScene = String(idx % 3);
+        e.target.classList.add("fx-scene-live");
+        /* heatmap auto-wave + map pulse stagger when scene goes live */
+        e.target.querySelectorAll("td.heat").forEach(function (td, i) {
+          td.style.setProperty("--i", String(i % 14));
+          td.classList.remove("fx-heat-sweep"); void td.offsetWidth;
+          td.classList.add("fx-heat-sweep");
+        });
+        e.target.querySelectorAll(".map-point").forEach(function (pt, i) {
+          pt.style.setProperty("--i", String(i % 24));
+          pt.classList.add("fx-map-pulse");
+        });
+      });
+    }, { rootMargin: "-38% 0px -50% 0px" });
+    panels.forEach(function (pn) { sceneIO.observe(pn); });
+  }
+
   if (reduced || !hero) return;
 
   /* ---------------- hero frame brackets ---------------- */
@@ -254,6 +313,13 @@
     { anchor: function () { return { x: W * 0.97, y: H * 0.08 }; }, angle: 2.4, vel: 0, k: 0.028, half: 0.13, len: 340, rgb: "198,91,74", label: false }
   ];
   var trail = [], shocks = [];
+  var dust = [];
+  var dustCount = fine ? 90 : 36;
+  for (var di2 = 0; di2 < dustCount; di2++) {
+    dust.push({ x: rand(), y: rand(), z: 0.3 + rand() * 0.7,
+      vx: (rand() - 0.5) * 0.0006, vy: -(0.0002 + rand() * 0.0007), tw: rand() * 6.28 });
+  }
+  var tracers = [], shells = [];
 
   function angleLerpSpring(cone, target) {
     var diff = target - cone.angle;
@@ -462,6 +528,78 @@
                  "  Y " + String(Math.max(0, Math.round(ty))).padStart(4, "0"),
                  tx + 22, ty + 26);
 
+
+    /* drifting dust particle field, repelled by the cursor */
+    dust.forEach(function (d) {
+      d.x += d.vx + Math.sin(t * 0.6 + d.tw) * 0.00012;
+      d.y += d.vy;
+      if (d.y < -0.02) { d.y = 1.02; d.x = rand(); }
+      if (d.x < -0.02) d.x = 1.02; if (d.x > 1.02) d.x = -0.02;
+      var px = d.x * W - nx * 26 * d.z, py = d.y * H - ny * 18 * d.z - par * 0.3 * d.z;
+      if (mouse.live) {
+        var dx = px - mouse.x, dy = py - mouse.y, dd = Math.hypot(dx, dy);
+        if (dd > 1 && dd < 130) { px += dx / dd * (130 - dd) * 0.28; py += dy / dd * (130 - dd) * 0.28; }
+      }
+      var tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + d.tw));
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(240,200,130," + (0.34 * d.z * tw).toFixed(3) + ")";
+      ctx.arc(px, py, 0.8 + d.z * 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    /* angle arc sweep: bright arc segment orbiting the scope ring */
+    var arcA = t * 0.9;
+    ctx.beginPath();
+    ctx.strokeStyle = "rgba(240,166,60,0.9)";
+    ctx.lineWidth = 3;
+    ctx.arc(cx, cy, R * 1.13, arcA, arcA + 0.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle = "rgba(87,176,140,0.75)";
+    ctx.lineWidth = 2;
+    ctx.arc(cx, cy, R * 0.83, -arcA * 1.35, -arcA * 1.35 + 0.6);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    /* arc head flare */
+    var ahx = cx + Math.cos(arcA + 0.85) * R * 1.13, ahy = cy + Math.sin(arcA + 0.85) * R * 1.13;
+    ctx.beginPath();
+    ctx.fillStyle = "rgba(255,224,170,0.95)";
+    ctx.arc(ahx, ahy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* shot tracers + ejected shells from click fire */
+    tracers = tracers.filter(function (tr) { return tr.life > 0; });
+    tracers.forEach(function (tr) {
+      tr.life -= 0.045;
+      var grad2 = ctx.createLinearGradient(tr.x1, tr.y1, tr.x2, tr.y2);
+      grad2.addColorStop(0, "rgba(240,166,60,0)");
+      grad2.addColorStop(0.75, "rgba(240,166,60," + (0.75 * tr.life).toFixed(3) + ")");
+      grad2.addColorStop(1, "rgba(255,240,210," + tr.life.toFixed(3) + ")");
+      ctx.beginPath();
+      ctx.strokeStyle = grad2; ctx.lineWidth = 2;
+      ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2);
+      ctx.stroke(); ctx.lineWidth = 1;
+      /* hit marker X at impact */
+      var hs = 9 + (1 - tr.life) * 7;
+      ctx.strokeStyle = "rgba(198,91,74," + tr.life.toFixed(3) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tr.x2 - hs, tr.y2 - hs); ctx.lineTo(tr.x2 - hs * 0.35, tr.y2 - hs * 0.35);
+      ctx.moveTo(tr.x2 + hs, tr.y2 - hs); ctx.lineTo(tr.x2 + hs * 0.35, tr.y2 - hs * 0.35);
+      ctx.moveTo(tr.x2 - hs, tr.y2 + hs); ctx.lineTo(tr.x2 - hs * 0.35, tr.y2 + hs * 0.35);
+      ctx.moveTo(tr.x2 + hs, tr.y2 + hs); ctx.lineTo(tr.x2 + hs * 0.35, tr.y2 + hs * 0.35);
+      ctx.stroke(); ctx.lineWidth = 1;
+    });
+    shells = shells.filter(function (sh) { return sh.life > 0; });
+    shells.forEach(function (sh) {
+      sh.life -= 0.03; sh.x += sh.vx; sh.y += sh.vy; sh.vy += 0.16; sh.rot += 0.3;
+      ctx.save();
+      ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot);
+      ctx.fillStyle = "rgba(240,190,90," + Math.max(0, sh.life).toFixed(3) + ")";
+      ctx.fillRect(-3, -1.2, 6, 2.4);
+      ctx.restore();
+    });
+
     /* cursor trail sparks */
     trail = trail.filter(function (p) { return p.life > 0; });
     trail.forEach(function (p) {
@@ -631,6 +769,14 @@
     });
     var r = hero.getBoundingClientRect();
     shocks.push({ x: clientX - r.left, y: clientY - r.top, r: 8, max: 260 });
+    tracers.push({ x1: scopeC.x, y1: scopeC.y, x2: clientX - r.left, y2: clientY - r.top, life: 1 });
+    for (var shi = 0; shi < 5; shi++) {
+      shells.push({ x: scopeC.x, y: scopeC.y, vx: 1.5 + Math.random() * 2.6,
+        vy: -2.4 - Math.random() * 1.8, rot: Math.random() * 3, life: 1 });
+    }
+    document.body.classList.remove("fx-shot");
+    void document.body.offsetWidth;
+    document.body.classList.add("fx-shot");
     if (scopeEl) {
       scopeEl.classList.remove("fx-zoom");
       void scopeEl.offsetWidth;
