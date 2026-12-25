@@ -64,3 +64,21 @@ invalid rows are reported, not hidden.
 
 Built with: javascript, html, css, node-test, vercel
 (Add webstorm here only after genuine WebStorm use evidence exists.)
+
+## Links
+
+- Live demo: https://angleledger.vercel.app
+- Code: https://github.com/Devv66/angleledger
+- Demo video: https://youtu.be/wSl1KPS4vRA
+
+## Limitations
+
+- The bundled dataset is synthetic sample data with fictional teams,
+  players, roles and maps. It demonstrates the workflow; it is not real
+  match telemetry and proves nothing about any real team.
+- The position plot is an original schematic zone grid, not a game map,
+  and no publisher assets are used.
+- Counter-strat notes only appear past a threshold and minimum sample,
+  and the tool abstains on small samples instead of guessing.
+- Imported data is parsed locally in the browser; there is no server,
+  account or live data feed.
