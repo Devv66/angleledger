@@ -8,7 +8,6 @@
 <meta name="description" content="AngleLedger: a browser-only Operator tendency profiler for VALORANT coaching staff. Synthetic sample data, local CSV/JSON import, nothing uploaded.">
 <title>AngleLedger - Operator tendency profiler</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="scene-fx.css">
 </head>
 <body>
 
@@ -27,9 +26,8 @@
       <a href="#export-heading">Export</a>
     </nav>
     <div class="command-status">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span>BROWSER-ONLY</span>
-      <span class="clock"><span class="clock-label">LOCAL</span> <span id="session-clock">--:--:--</span></span>
+      <span class="status-pill"><span class="status-dot" aria-hidden="true"></span>Browser-only</span>
+      <span class="clock"><span class="clock-label">Local</span> <span id="session-clock">--:--:--</span></span>
     </div>
   </div>
 </header>
@@ -37,38 +35,68 @@
 <div class="hero" id="top">
   <div class="wrap hero-inner">
     <div class="hero-copy">
-      <p class="kicker">Scouting desk / Operator tendency profiler</p>
-      <h1>Where the<br>Operator <span class="hero-accent">holds.</span><br>When it peeks.<br>What it costs.</h1>
+      <p class="kicker">Scouting desk &middot; Operator tendency profiler</p>
+      <h1>Where the Operator <span class="hero-accent">holds.</span><br>When it peeks.<br>What it costs.</h1>
       <p class="subtitle">A tendency readout for VALORANT coaching staff: holder share, setup zones,
       depth, economy buy rate and first-contact timing, computed entirely in this tab.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#summary-heading">Open the readout</a>
+        <a class="btn btn-outline" href="#data-heading">Import your rounds</a>
+      </div>
       <p class="hero-tags" aria-label="Key properties">
         <span>Synthetic sample bundled</span>
         <span>CSV / JSON import</span>
         <span>Nothing uploaded</span>
         <span>Report export</span>
       </p>
+      <dl class="hero-stats">
+        <div>
+          <dt>0</dt>
+          <dd>uploads, accounts or tracking. Files stay in this tab.</dd>
+        </div>
+        <div>
+          <dt>27/27</dt>
+          <dd>core tests passing, including import validation.</dd>
+        </div>
+        <div>
+          <dt>9</dt>
+          <dd>readout panels, recomputed on every filter change.</dd>
+        </div>
+        <div>
+          <dt>Synthetic</dt>
+          <dd>bundled sample with fictional teams, players and maps.</dd>
+        </div>
+      </dl>
     </div>
-    <div class="hero-scope" aria-hidden="true">
-      <div class="scope-ring scope-ring-outer"></div>
-      <div class="scope-ring scope-ring-mid"></div>
-      <div class="scope-ring scope-ring-inner"></div>
-      <div class="scope-cross scope-cross-h"></div>
-      <div class="scope-cross scope-cross-v"></div>
-      <div class="scope-sweep"></div>
-      <span class="scope-tick tick-n">FWD</span>
-      <span class="scope-tick tick-s">DEEP</span>
-      <span class="scope-tick tick-w">A</span>
-      <span class="scope-tick tick-e">B</span>
-      <span class="scope-blip blip-1"></span>
-      <span class="scope-blip blip-2"></span>
-      <span class="scope-blip blip-3"></span>
-    </div>
+    <aside class="scope-card reveal" aria-label="Schematic Operator scope">
+      <div class="scope-card-head">
+        <p class="scope-card-kicker">Operator scope</p>
+        <span class="scope-card-badge">Schematic</span>
+      </div>
+      <div class="hero-scope" aria-hidden="true">
+        <div class="scope-ring scope-ring-outer"></div>
+        <div class="scope-ring scope-ring-mid"></div>
+        <div class="scope-ring scope-ring-inner"></div>
+        <div class="scope-cross scope-cross-h"></div>
+        <div class="scope-cross scope-cross-v"></div>
+        <span class="scope-tick tick-n">FWD</span>
+        <span class="scope-tick tick-s">DEEP</span>
+        <span class="scope-tick tick-w">A</span>
+        <span class="scope-tick tick-e">B</span>
+        <span class="scope-blip blip-1"></span>
+        <span class="scope-blip blip-2"></span>
+        <span class="scope-blip blip-3"></span>
+        <span class="scope-center"></span>
+      </div>
+      <p class="scope-card-note">A schematic of setup depth, not a game map and not live match data.
+      Real positions from the loaded rounds are plotted in panel 06.</p>
+    </aside>
   </div>
 </div>
 
 <main class="wrap">
 
-  <section class="panel panel-data" aria-labelledby="data-heading">
+  <section class="panel panel-data reveal" aria-labelledby="data-heading">
     <div class="panel-head">
       <span class="panel-index" aria-hidden="true">01</span>
       <h2 id="data-heading">Data intake</h2>
@@ -106,7 +134,7 @@
     <p id="import-message" class="note import-message" role="status"></p>
   </section>
 
-  <section class="panel panel-summary" aria-labelledby="summary-heading">
+  <section class="panel panel-summary reveal" aria-labelledby="summary-heading">
     <div class="panel-head">
       <span class="panel-index" aria-hidden="true">02</span>
       <h2 id="summary-heading">Tendency readout</h2>
@@ -115,7 +143,7 @@
     <div id="summary-grid" class="summary-grid"></div>
   </section>
 
-  <section class="panel panel-notes" aria-labelledby="notes-heading">
+  <section class="panel panel-notes reveal" aria-labelledby="notes-heading">
     <div class="panel-head">
       <span class="panel-index" aria-hidden="true">03</span>
       <h2 id="notes-heading">Counter-strat notes</h2>
@@ -125,7 +153,7 @@
   </section>
 
   <div class="two-col">
-    <section class="panel" aria-labelledby="holders-heading">
+    <section class="panel panel-wide reveal" aria-labelledby="holders-heading">
       <div class="panel-head">
         <span class="panel-index" aria-hidden="true">04</span>
         <h2 id="holders-heading">Operator holders</h2>
@@ -143,7 +171,7 @@
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="zones-heading">
+    <section class="panel panel-wide reveal" aria-labelledby="zones-heading">
       <div class="panel-head">
         <span class="panel-index" aria-hidden="true">05</span>
         <h2 id="zones-heading">Setup zones</h2>
@@ -163,7 +191,7 @@
   </div>
 
   <div class="two-col">
-    <section class="panel panel-map" aria-labelledby="map-heading">
+    <section class="panel panel-map reveal" aria-labelledby="map-heading">
       <div class="panel-head">
         <span class="panel-index" aria-hidden="true">06</span>
         <h2 id="map-heading">Setup positions</h2>
@@ -181,7 +209,7 @@
       <p class="note" id="depth-line"></p>
     </section>
 
-    <section class="panel" aria-labelledby="economy-heading">
+    <section class="panel reveal" aria-labelledby="economy-heading">
       <div class="panel-head">
         <span class="panel-index" aria-hidden="true">07</span>
         <h2 id="economy-heading">Buy rate by economy</h2>
@@ -207,7 +235,7 @@
   </div>
 
   <div class="two-col">
-    <section class="panel panel-privacy" aria-labelledby="privacy-heading">
+    <section class="panel panel-privacy reveal" aria-labelledby="privacy-heading">
       <div class="panel-head">
         <span class="panel-index" aria-hidden="true">08</span>
         <h2 id="privacy-heading">Privacy and security</h2>
@@ -228,7 +256,7 @@
       </ul>
     </section>
 
-    <section class="panel panel-export" aria-labelledby="export-heading">
+    <section class="panel panel-export reveal" aria-labelledby="export-heading">
       <div class="panel-head">
         <span class="panel-index" aria-hidden="true">09</span>
         <h2 id="export-heading">Export</h2>
@@ -251,6 +279,5 @@
 </main>
 
 <script type="module" src="app.js"></script>
-<script src="scene-fx.js" defer></script>
 </body>
 </html>

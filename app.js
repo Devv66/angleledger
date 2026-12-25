@@ -84,25 +84,25 @@ function renderMap(events) {
   const parts = [];
   // Schematic zone bands: forward at top, deep at bottom. Original grid,
   // not a game map.
-  parts.push(svgElement("rect", { x: 0, y: 0, width: 100, height: 34, fill: "#1a1f24" }));
-  parts.push(svgElement("rect", { x: 0, y: 34, width: 100, height: 33, fill: "#14181c" }));
-  parts.push(svgElement("rect", { x: 0, y: 67, width: 100, height: 33, fill: "#101317" }));
+  parts.push(svgElement("rect", { x: 0, y: 0, width: 100, height: 34, fill: "#161c22" }));
+  parts.push(svgElement("rect", { x: 0, y: 34, width: 100, height: 33, fill: "#12161b" }));
+  parts.push(svgElement("rect", { x: 0, y: 67, width: 100, height: 33, fill: "#0f1318" }));
   for (const x of [16.7, 33.3, 50, 66.7, 83.3]) {
-    parts.push(svgElement("line", { x1: x, y1: 0, x2: x, y2: 100, stroke: "#232a30", "stroke-width": 0.3 }));
+    parts.push(svgElement("line", { x1: x, y1: 0, x2: x, y2: 100, stroke: "#222a31", "stroke-width": 0.3 }));
   }
   for (const y of [16.7, 33.3, 50, 66.7, 83.3]) {
-    parts.push(svgElement("line", { x1: 0, y1: y, x2: 100, y2: y, stroke: "#232a30", "stroke-width": 0.3 }));
+    parts.push(svgElement("line", { x1: 0, y1: y, x2: 100, y2: y, stroke: "#222a31", "stroke-width": 0.3 }));
   }
   // Centre reticle.
-  parts.push(svgElement("circle", { cx: 50, cy: 50, r: 13, fill: "none", stroke: "#39414a", "stroke-width": 0.35, "stroke-dasharray": "1.6 1.6" }));
-  parts.push(svgElement("circle", { cx: 50, cy: 50, r: 0.7, fill: "#f0a63c" }));
+  parts.push(svgElement("circle", { cx: 50, cy: 50, r: 13, fill: "none", stroke: "#313c45", "stroke-width": 0.35, "stroke-dasharray": "1.6 1.6" }));
+  parts.push(svgElement("circle", { cx: 50, cy: 50, r: 0.7, fill: "#e8a33d" }));
   const labels = [
     [2, 6, "FORWARD"], [2, 40, "MID"], [2, 73, "DEEP"],
     [10, 97, "A SIDE"], [45, 97, "MID"], [76, 97, "B SIDE"],
   ];
   for (const [x, y, text] of labels) {
     parts.push(svgElement("text", {
-      x, y, "font-size": 3.4, fill: "#6b747c",
+      x, y, "font-size": 3.4, fill: "#6e7a86",
       "font-family": "monospace", "letter-spacing": 0.6,
     }, text));
   }
@@ -112,7 +112,7 @@ function renderMap(events) {
   parts.push(scan);
   for (const e of opEvents) {
     const won = e.firstBlood === "win";
-    const fill = won ? "#f0a63c" : e.died ? "#c65b4a" : "#57b08c";
+    const fill = won ? "#e8a33d" : e.died ? "#c96a57" : "#6fae8f";
     if (won) {
       const ring = svgElement("circle", { cx: e.x, cy: e.y, r: 1.6 });
       ring.setAttribute("class", "pulse-ring");
@@ -199,7 +199,9 @@ function render() {
         meter.appendChild(fillNode);
         item.appendChild(meter);
         requestAnimationFrame(() => {
-          fillNode.style.width = `${Math.min(100, Number(percent[1]))}%`;
+          requestAnimationFrame(() => {
+            fillNode.style.transform = `scaleX(${Math.min(100, Number(percent[1])) / 100})`;
+          });
         });
       }
       animateValue(valueNode, value);
@@ -360,3 +362,23 @@ if (clockNode) {
   tickClock();
   setInterval(tickClock, 1000);
 }
+
+/* Scroll reveal: transform/opacity only. The js class gates the hidden
+   state, so content stays visible if this file ever fails to load. */
+(function initReveal() {
+  document.documentElement.classList.add("js");
+  const items = document.querySelectorAll(".reveal");
+  if (REDUCED_MOTION.matches || !("IntersectionObserver" in window)) {
+    items.forEach((item) => item.classList.add("is-in"));
+    return;
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-in");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  items.forEach((item) => observer.observe(item));
+})();
