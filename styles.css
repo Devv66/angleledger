@@ -732,3 +732,88 @@ html.js .reveal.is-in { opacity: 1; transform: none; }
   .scan-line, .pulse-ring, .scope-blip { animation: none; }
   .pulse-ring { opacity: 0; }
 }
+
+/* ---------- motion polish: butter layer (transform/opacity only) ---------- */
+#scroll-progress{
+  position:fixed;top:0;left:0;right:0;height:2px;z-index:60;
+  background:var(--accent);transform:scaleX(0);transform-origin:0 50%;
+  pointer-events:none;
+}
+/* page-load staggered hero reveal (CSS-only, completes even if JS fails) */
+@keyframes rise-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.hero-copy>*{animation:rise-in .85s var(--ease) backwards}
+.hero-copy>*:nth-child(1){animation-delay:.05s}
+.hero-copy>*:nth-child(2){animation-delay:.14s}
+.hero-copy>*:nth-child(3){animation-delay:.24s}
+.hero-copy>*:nth-child(4){animation-delay:.34s}
+.hero-copy>*:nth-child(5){animation-delay:.44s}
+.hero-copy>*:nth-child(6){animation-delay:.54s}
+.hero-tags span{transition:transform .35s var(--ease),border-color .35s var(--ease),color .35s var(--ease)}
+.hero-tags span:hover{transform:translateY(-2px);border-color:rgba(232,163,61,.45);color:var(--ink)}
+.hero-stats>div{transition:transform .4s var(--ease)}
+.hero-stats>div:hover{transform:translateY(-3px)}
+/* command bar micro-interactions */
+.reticle{transition:transform .6s var(--ease)}
+.brand:hover .reticle{transform:rotate(90deg)}
+.command-nav a{position:relative}
+.command-nav a::after{
+  content:"";position:absolute;left:2px;right:2px;bottom:1px;height:2px;
+  background:var(--accent);border-radius:2px;transform:scaleX(0);transform-origin:0 50%;
+  transition:transform .45s var(--ease);
+}
+.command-nav a:hover::after,.command-nav a.is-active::after{transform:scaleX(1)}
+.command-nav a.is-active{color:var(--ink)}
+.status-dot{position:relative}
+.status-dot::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:1px solid rgba(232,163,61,.65);opacity:0;
+  animation:status-ping 2.6s var(--ease) infinite;
+}
+@keyframes status-ping{0%{opacity:.8;transform:scale(.55)}70%,100%{opacity:0;transform:scale(1.25)}}
+/* button sheen + press */
+.btn,button{position:relative;overflow:hidden}
+.btn::after,button::after{
+  content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);
+  transform:translateX(-140%) skewX(-18deg);pointer-events:none;
+  transition:transform .7s var(--ease);
+}
+.btn:hover::after,button:hover::after{transform:translateX(340%) skewX(-18deg)}
+.btn:active,button:active{transform:translateY(0) scale(.975)}
+/* scope card tilt + ring parallax (vars set by rAF lerp in app.js) */
+.scope-card{transform-style:preserve-3d;transition:box-shadow .5s var(--ease)}
+.scope-card.is-tilting{will-change:transform}
+.hero-scope{transform:translate3d(calc(var(--sx,0)*6px),calc(var(--sy,0)*6px),0)}
+.scope-ring-outer{transform:translate3d(calc(var(--sx,0)*-10px),calc(var(--sy,0)*-10px),0)}
+.scope-ring-mid{transform:translate3d(calc(var(--sx,0)*-5px),calc(var(--sy,0)*-5px),0)}
+.scope-ring-inner{transform:translate3d(calc(var(--sx,0)*4px),calc(var(--sy,0)*4px),0)}
+/* summary cards: entrance stagger + light tilt */
+@keyframes summary-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.summary-item{animation:summary-in .55s var(--ease) backwards}
+.summary-item.is-tilting{will-change:transform;transition:border-color .3s var(--ease)}
+/* table rows + map points settle in */
+@keyframes row-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+tbody tr{animation:row-in .45s var(--ease) backwards}
+tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay:.08s}
+tbody tr:nth-child(4){animation-delay:.12s}tbody tr:nth-child(5){animation-delay:.16s}
+tbody tr:nth-child(6){animation-delay:.2s}tbody tr:nth-child(7){animation-delay:.24s}
+tbody tr:nth-child(n+8){animation-delay:.28s}
+@keyframes point-in{from{opacity:0}to{opacity:1}}
+.map-point{animation:point-in .6s var(--ease) backwards}
+.panel{transition:border-color .45s var(--ease)}
+.panel:hover{border-color:var(--line-strong)}
+.privacy-list li,.map-legend li{transition:transform .35s var(--ease)}
+.privacy-list li:hover{transform:translateX(4px)}
+/* reveal gets a touch more travel on desktop, less on mobile */
+html.js .reveal{transform:translateY(24px)}
+@media (max-width:640px){
+  html.js .reveal{transform:translateY(12px)}
+  .hero-copy>*{animation-duration:.6s}
+  .btn::after,button::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero-copy>*,.summary-item,tbody tr,.map-point{animation:none}
+  .status-dot::after{animation:none;opacity:0}
+  #scroll-progress{display:none}
+}
+html.js .scope-card.reveal.is-in{transition:box-shadow .5s var(--ease),border-color .45s var(--ease)}

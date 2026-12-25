@@ -110,6 +110,7 @@ function renderMap(events) {
   const scan = svgElement("rect", { x: 0, y: 0, width: 100, height: 6 });
   scan.setAttribute("class", "scan-line");
   parts.push(scan);
+  let pointIndex = 0;
   for (const e of opEvents) {
     const won = e.firstBlood === "win";
     const fill = won ? "#e8a33d" : e.died ? "#c96a57" : "#6fae8f";
@@ -124,6 +125,7 @@ function renderMap(events) {
       cx: e.x, cy: e.y, r: 1.35, fill, "fill-opacity": 0.88,
     });
     circle.setAttribute("class", "map-point");
+    circle.style.animationDelay = `${(pointIndex++ % 24) * 0.018}s`;
     circle.appendChild(
       svgElement("title", {}, `${e.player}, ${e.zone}, round ${e.round}`)
     );
@@ -180,9 +182,10 @@ function render() {
     ],
   ];
   el("summary-grid").replaceChildren(
-    ...items.map(([value, label]) => {
+    ...items.map(([value, label], i) => {
       const item = document.createElement("div");
       item.className = "summary-item";
+      item.style.animationDelay = `${i * 0.06}s`;
       const valueNode = document.createElement("div");
       valueNode.className = "value";
       valueNode.textContent = value;
@@ -380,5 +383,125 @@ if (clockNode) {
       }
     });
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-  items.forEach((item) => observer.observe(item));
+  items.forEach((item, i) => {
+    item.style.transitionDelay = `${(i % 3) * 0.07}s`;
+    observer.observe(item);
+  });
+})();
+
+/* Motion polish: scroll progress, hero count-up, nav active state,
+   light card tilt and scope parallax. Transform/opacity only, one
+   lerped rAF per interaction, fine-pointer desktop only. */
+(function initMotion() {
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const wideEnough = () => window.innerWidth > 760;
+
+  const progress = el("scroll-progress");
+  if (progress && !REDUCED_MOTION.matches) {
+    let ticking = false;
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      progress.style.transform = `scaleX(${ratio})`;
+      ticking = false;
+    };
+    window.addEventListener("scroll", () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  }
+
+  // Hero stat count-up: 27/27 and 9 count, 0 and Synthetic stay exact.
+  document.querySelectorAll(".hero-stats dt").forEach((node) => {
+    const match = /^(\d+)(\/\d+)?$/.exec(node.textContent.trim());
+    if (!match || REDUCED_MOTION.matches) return;
+    const target = Number(match[1]);
+    if (target === 0) return;
+    const suffix = match[2] || "";
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / 1100);
+      const eased = 1 - Math.pow(1 - t, 4);
+      node.textContent = `${Math.round(target * eased)}${suffix}`;
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  // Nav underline follows the section in view.
+  const navLinks = document.querySelectorAll(".command-nav a");
+  if ("IntersectionObserver" in window && navLinks.length) {
+    const byId = new Map();
+    navLinks.forEach((a) => byId.set(a.getAttribute("href").slice(1), a));
+    const navObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach((a) => a.classList.remove("is-active"));
+        const link = byId.get(entry.target.id);
+        if (link) link.classList.add("is-active");
+      });
+    }, { rootMargin: "-30% 0px -60% 0px" });
+    byId.forEach((_, id) => {
+      const target = document.getElementById(id);
+      if (target) navObserver.observe(target);
+    });
+  }
+
+  if (REDUCED_MOTION.matches || !finePointer.matches) return;
+
+  // Lerped tilt: pointer target eased toward in rAF, settles then stops.
+  function attachTilt(node, maxDeg, lift, onMove) {
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = null, hovering = false;
+    const frame = () => {
+      cx += (tx - cx) * 0.12;
+      cy += (ty - cy) * 0.12;
+      node.style.transform =
+        `perspective(900px) rotateY(${(cx * maxDeg).toFixed(2)}deg) ` +
+        `rotateX(${(-cy * maxDeg).toFixed(2)}deg) translateY(${hovering ? -lift : 0}px)`;
+      if (onMove) onMove(cx, cy);
+      if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        raf = null;
+        if (!hovering) {
+          node.style.transform = "";
+          node.classList.remove("is-tilting");
+          if (onMove) onMove(0, 0);
+        }
+      }
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    node.addEventListener("pointermove", (event) => {
+      if (!wideEnough()) return;
+      const r = node.getBoundingClientRect();
+      tx = ((event.clientX - r.left) / r.width - 0.5) * 2;
+      ty = ((event.clientY - r.top) / r.height - 0.5) * 2;
+      hovering = true;
+      node.classList.add("is-tilting");
+      kick();
+    }, { passive: true });
+    node.addEventListener("pointerleave", () => {
+      tx = 0; ty = 0; hovering = false;
+      kick();
+    });
+  }
+
+  const scopeCard = document.querySelector(".scope-card");
+  if (scopeCard) {
+    attachTilt(scopeCard, 3.2, 0, (cx, cy) => {
+      scopeCard.style.setProperty("--sx", cx.toFixed(3));
+      scopeCard.style.setProperty("--sy", cy.toFixed(3));
+    });
+  }
+  // Summary cards are re-rendered on filter change: delegate via closest.
+  const grid = el("summary-grid");
+  if (grid) {
+    grid.addEventListener("pointerover", (event) => {
+      const item = event.target.closest(".summary-item");
+      if (item && !item.dataset.tiltBound) {
+        item.dataset.tiltBound = "1";
+        attachTilt(item, 2.4, 3);
+      }
+    }, { passive: true });
+  }
 })();
