@@ -59,7 +59,8 @@ Open the live link. The sample data loads automatically. Switch the team
 filter between Northline and Vantage Five to see the report change: one
 team sets up forward and forces the Operator, the other plays deep and
 rarely forces. Use the export buttons to download the report. To test the
-import, download the sample schema from the README and import a CSV or JSON
-file; invalid rows are reported, not hidden.
+import, import a CSV or JSON file in the schema documented in the README;
+invalid rows are reported, not hidden.
 
-Built with: javascript, html, css, node-test, vercel, webstorm
+Built with: javascript, html, css, node-test, vercel
+(Add webstorm here only after genuine WebStorm use evidence exists.)
